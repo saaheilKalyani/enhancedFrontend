@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manage Bookings - CarPooling DApp</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>CarPooling DApp</h1>
+            <p>Decentralized Ride Sharing Platform</p>
+        </header>
+
+        <nav class="navbar">
+            <ul>
+                <li><a href="dashboard.html">Dashboard</a></li>
+                <li><a href="publish-ride.html">Publish Ride</a></li>
+                <li><a href="my-rides.html">My Rides</a></li>
+                <li><a href="manage-bookings.html" class="active">Manage Bookings</a></li>
+                <li><a href="search-rides.html">Search Rides</a></li>
+                <li><a href="bookings.html">My Bookings</a></li>
+                <li><a href="#" id="logoutBtn">Logout</a></li>
+            </ul>
+        </nav>
+
+        <main>
+            <div class="card">
+                <h2>Manage Bookings</h2>
+                <div id="bookingsLoading" class="status-message status-info">Loading booking requests...</div>
+                <div id="bookingsContainer" style="display: none;">
+                    <table class="table" id="bookingsTable">
+                        <thead>
+                            <tr>
+                                <th>Ride</th>
+                                <th>Passenger</th>
+                                <th>Seats</th>
+                                <th>Total Price</th>
+                                <th>Status</th>
+                                <th>Payment</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="bookingsList">
+                            <!-- Bookings will be populated here -->
+                        </tbody>
+                    </table>
+                </div>
+                <div id="noBookings" style="display: none;">
+                    <p>No booking requests at the moment.</p>
+                </div>
+            </div>
+        </main>
+
+        <footer>
+            <p>CarPooling DApp - Built on Ethereum with ❤️</p>
+        </footer>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/ethers@5.7.2/dist/ethers.umd.min.js"></script>
+    <script src="web3-utils.js"></script>
+    <script src="auth.js"></script>
+    <script>
+        document.getElementById('logoutBtn').addEventListener('click', function(e) {
+            e.preventDefault();
+            logout();
+        });
+
+        // Load driver's bookings
+        async function loadDriverBookings() {
+            try {
+                if (!requireAuth() || !requireDriver()) return;
+                
+                document.getElementById('bookingsLoading').style.display = 'block';
+                document.getElementById('bookingsContainer').style.display = 'none';
+                document.getElementById('noBookings').style.display = 'none';
+                
+                const bookings = await getDriverBookings();
+                
+                if (bookings.length === 0) {
+                    document.getElementById('bookingsLoading').style.display = 'none';
+                    document.getElementById('noBookings').style.display = 'block';
+                    return;
+                }
+                
+                const bookingsList = document.getElementById('bookingsList');
+                bookingsList.innerHTML = '';
+                
+                for (const booking of bookings) {
+                    const row = document.createElement('tr');
+                    
+                    // Format price from wei to ETH
+                    const priceEth = ethers.utils.formatEther(booking.paidamount);
+                    
+                    row.innerHTML = `
+                        <td>${booking.headingfrom} to ${booking.headingto} (${booking.ridingdate})</td>
+                        <td>${shortenAddress(booking.bookedbypassenger)}</td>
+                        <td>${booking.travelnop}</td>
+                        <td>${priceEth} ETH</td>
+                        <td>${booking.bookingstatus ? 'Confirmed' : 'Pending'}</td>
+                        <td>${booking.paymentstatus ? 'Paid' : 'Pending'}</td>
+                        <td>
+                            ${!booking.bookingstatus ? 
+                                `<button class="btn btn-success btn-sm" onclick="updateBookingStatus(${booking.rideBookingKey}, 1)">Accept</button>
+                                 <button class="btn btn-danger btn-sm" onclick="updateBookingStatus(${booking.rideBookingKey}, 0)">Reject</button>` : 
+                                ''
+                            }
+                            ${booking.bookingstatus && booking.paymentstatus ? 
+                                `<button class="btn btn-info btn-sm" onclick="markPaymentProcessed(${booking.rideBookingKey})">Mark Processed</button>` : 
+                                ''
+                            }
+                        </td>
+                    `;
+                    
+                    bookingsList.appendChild(row);
+                }
+                
+                document.getElementById('bookingsLoading').style.display = 'none';
+                document.getElementById('bookingsContainer').style.display = 'block';
+            } catch (error) {
+                console.error('Error loading bookings:', error);
+                document.getElementById('bookingsLoading').innerHTML = 
+                    '<p class="status-error">Error loading booking requests: ' + error.message + '</p>';
+            }
+        }
+
+        // Update booking status
+        async function updateBookingStatus(bookingId, status) {
+            const action = status === 1 ? 'accept' : 'reject';
+            
+            if (!confirm(`Are you sure you want to ${action} this booking?`)) return;
+            
+            try {
+                const txHash = await updateBookingStatus(bookingId, status);
+                alert(`Booking ${action}ed successfully! Transaction: ${txHash}`);
+                loadDriverBookings(); // Reload the list
+            } catch (error) {
+                alert(`Error ${action}ing booking: ` + error.message);
+            }
+        }
+
+        // Mark payment as processed
+        async function markPaymentProcessed(bookingId) {
+            try {
+                const txHash = await markPaymentProcessed(bookingId);
+                alert(`Payment marked as processed! Transaction: ${txHash}`);
+                loadDriverBookings(); // Reload the list
+            } catch (error) {
+                alert('Error marking payment as processed: ' + error.message);
+            }
+        }
+
+        // Utility function to shorten address for display
+        function shortenAddress(address) {
+            if (!address) return '';
+            return `${address.substring(0, 6)}...${address.substring(address.length - 4)}`;
+        }
+
+        // Load bookings when page is ready
+        document.addEventListener('DOMContentLoaded', function() {
+            if (requireAuth() && requireDriver()) {
+                loadDriverBookings();
+            }
+        });
+    </script>
+</body>
+</html>

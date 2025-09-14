@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Rides - CarPooling DApp</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>CarPooling DApp</h1>
+            <p>Decentralized Ride Sharing Platform</p>
+        </header>
+
+        <nav class="navbar">
+            <ul>
+                <li><a href="dashboard.html">Dashboard</a></li>
+                <li><a href="publish-ride.html">Publish Ride</a></li>
+                <li><a href="my-rides.html" class="active">My Rides</a></li>
+                <li><a href="manage-bookings.html">Manage Bookings</a></li>
+                <li><a href="search-rides.html">Search Rides</a></li>
+                <li><a href="bookings.html">My Bookings</a></li>
+                <li><a href="#" id="logoutBtn">Logout</a></li>
+            </ul>
+        </nav>
+
+        <main>
+            <div class="card">
+                <h2>My Published Rides</h2>
+                <div id="ridesLoading" class="status-message status-info">Loading your rides...</div>
+                <div id="ridesContainer" style="display: none;">
+                    <table class="table" id="ridesTable">
+                        <thead>
+                            <tr>
+                                <th>From</th>
+                                <th>To</th>
+                                <th>Date</th>
+                                <th>Time</th>
+                                <th>Price</th>
+                                <th>Seats</th>
+                                <th>Booked</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="ridesList">
+                            <!-- Rides will be populated here -->
+                        </tbody>
+                    </table>
+                </div>
+                <div id="noRides" style="display: none;">
+                    <p>You haven't published any rides yet. <a href="publish-ride.html">Publish your first ride</a>.</p>
+                </div>
+            </div>
+        </main>
+
+        <footer>
+            <p>CarPooling DApp - Built on Ethereum with ❤️</p>
+        </footer>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/ethers@5.7.2/dist/ethers.umd.min.js"></script>
+    <script src="web3-utils.js"></script>
+    <script src="auth.js"></script>
+    <script>
+        document.getElementById('logoutBtn').addEventListener('click', function(e) {
+            e.preventDefault();
+            logout();
+        });
+
+        // Load user's rides
+        async function loadMyRides() {
+            try {
+                if (!requireAuth() || !requireDriver()) return;
+                
+                document.getElementById('ridesLoading').style.display = 'block';
+                document.getElementById('ridesContainer').style.display = 'none';
+                document.getElementById('noRides').style.display = 'none';
+                
+                const rides = await getMyRides();
+                
+                if (rides.length === 0) {
+                    document.getElementById('ridesLoading').style.display = 'none';
+                    document.getElementById('noRides').style.display = 'block';
+                    return;
+                }
+                
+                const ridesList = document.getElementById('ridesList');
+                ridesList.innerHTML = '';
+                
+                for (const ride of rides) {
+                    const row = document.createElement('tr');
+                    
+                    // Format price from wei to ETH
+                    const priceEth = ethers.utils.formatEther(ride.rideamount);
+                    
+                    row.innerHTML = `
+                        <td>${ride.headingfrom}</td>
+                        <td>${ride.headingto}</td>
+                        <td>${ride.ridingdate}</td>
+                        <td>${ride.ridingtime}</td>
+                        <td>${priceEth} ETH</td>
+                        <td>${ride.nopstatus}/${ride.nop}</td>
+                        <td>${ride.isRideBookingDone ? 'Full' : 'Available'}</td>
+                        <td>${ride.rideStatus ? 'Active' : 'Inactive'}</td>
+                        <td>
+                            ${ride.rideStatus ? 
+                                `<button class="btn btn-danger btn-sm" onclick="cancelRide(${ride.rideKey})">Cancel</button>` : 
+                                `<button class="btn btn-success btn-sm" onclick="activateRide(${ride.rideKey})">Activate</button>`
+                            }
+                            ${ride.nopstatus > 0 ? 
+                                `<button class="btn btn-primary btn-sm" onclick="withdrawEarnings(${ride.rideKey})">Withdraw</button>` : 
+                                ''
+                            }
+                        </td>
+                    `;
+                    
+                    ridesList.appendChild(row);
+                }
+                
+                document.getElementById('ridesLoading').style.display = 'none';
+                document.getElementById('ridesContainer').style.display = 'block';
+            } catch (error) {
+                console.error('Error loading rides:', error);
+                document.getElementById('ridesLoading').innerHTML = 
+                    '<p class="status-error">Error loading your rides: ' + error.message + '</p>';
+            }
+        }
+
+        // Cancel a ride
+        async function cancelRide(rideKey) {
+            if (!confirm('Are you sure you want to cancel this ride?')) return;
+            
+            try {
+                const txHash = await cancelRide(rideKey);
+                alert(`Ride cancelled successfully! Transaction: ${txHash}`);
+                loadMyRides(); // Reload the list
+            } catch (error) {
+                alert('Error cancelling ride: ' + error.message);
+            }
+        }
+
+        // Activate a ride
+        async function activateRide(rideKey) {
+            try {
+                const txHash = await activateRide(rideKey);
+                alert(`Ride activated successfully! Transaction: ${txHash}`);
+                loadMyRides(); // Reload the list
+            } catch (error) {
+                alert('Error activating ride: ' + error.message);
+            }
+        }
+
+        // Withdraw earnings
+        async function withdrawEarnings(rideKey) {
+            try {
+                const txHash = await withdrawEarnings(rideKey);
+                alert(`Earnings withdrawn successfully! Transaction: ${txHash}`);
+                loadMyRides(); // Reload the list
+            } catch (error) {
+                alert('Error withdrawing earnings: ' + error.message);
+            }
+        }
+
+        // Load rides when page is ready
+        document.addEventListener('DOMContentLoaded', function() {
+            if (requireAuth() && requireDriver()) {
+                loadMyRides();
+            }
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CarPooling DApp - Login</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>CarPooling DApp</h1>
+            <p>Decentralized Ride Sharing Platform</p>
+        </header>
+
+        <main class="login-container">
+            <div class="login-card">
+                <h2>Login to Your Account</h2>
+                
+                <div class="connection-section">
+                    <h3>Connect to Blockchain</h3>
+                    <button id="connectBtn" class="btn-primary">Connect to Blockchain</button>
+                    <div id="connectionStatus" class="status-message"></div>
+                </div>
+
+                <div class="login-section">
+                    <h3>Account Access</h3>
+                    <div class="form-group">
+                        <label for="privateKey">Private Key (Ganache):</label>
+                        <input type="password" id="privateKey" placeholder="Enter your private key" required>
+                    </div>
+                    <button id="loginBtn" class="btn-primary">Login</button>
+                    <p>Don't have an account? <a href="register.html">Register here</a></p>
+                </div>
+
+                <div id="loginResult" class="status-message"></div>
+            </div>
+        </main>
+
+        <footer>
+            <p>CarPooling DApp - Built on Ethereum with ❤️</p>
+        </footer>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>

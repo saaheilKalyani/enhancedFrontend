@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - CarPooling DApp</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>CarPooling DApp</h1>
+            <p>Decentralized Ride Sharing Platform</p>
+        </header>
+
+        <nav class="navbar">
+            <ul>
+                <li><a href="dashboard.html" class="active">Dashboard</a></li>
+                <li><a href="publish-ride.html">Publish Ride</a></li>
+                <li><a href="my-rides.html">My Rides</a></li>
+                <li><a href="available-rides.html">Available Rides</a></li>
+                <li><a href="search-rides.html">Search Rides</a></li>
+                <li><a href="bookings.html">My Bookings</a></li>
+                <li><a href="#" id="logoutBtn">Logout</a></li>
+            </ul>
+        </nav>
+
+        <main>
+            <div class="card">
+                <h2>Welcome, <span id="userName" class="user-info">User</span></h2>
+                <p>Wallet Address: <span id="userAddress" class="user-info"></span></p>
+            </div>
+
+            <div class="card">
+                <h2>Driver Functions</h2>
+                <p>As a driver, you can publish rides and manage your ride offerings.</p>
+                <div class="action-buttons">
+                    <button id="publishRideBtn" class="btn btn-primary">Publish New Ride</button>
+                    <a href="my-rides.html" class="btn btn-secondary">View My Rides</a>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2>Passenger Functions</h2>
+                <p>As a passenger, you can find and book available rides.</p>
+                <div class="action-buttons">
+                    <button id="findRidesBtn" class="btn btn-primary">Find Available Rides</button>
+                    <a href="bookings.html" class="btn btn-secondary">View My Bookings</a>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2>Recent Activity</h2>
+                <div id="recentActivity">
+                    <p>Loading your recent activity...</p>
+                </div>
+            </div>
+        </main>
+
+        <footer>
+            <p>CarPooling DApp - Built on Ethereum with ❤️</p>
+        </footer>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/ethers@5.7.2/dist/ethers.umd.min.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Search Rides - CarPooling DApp</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>CarPooling DApp</h1>
+            <p>Decentralized Ride Sharing Platform</p>
+        </header>
+
+        <nav class="navbar">
+            <ul>
+                <li><a href="dashboard.html">Dashboard</a></li>
+                <li><a href="publish-ride.html" class="driver-only">Publish Ride</a></li>
+                <li><a href="my-rides.html" class="driver-only">My Rides</a></li>
+                <li><a href="manage-bookings.html" class="driver-only">Manage Bookings</a></li>
+                <li><a href="available-rides.html" class="passenger-only">Available Rides</a></li>
+                <li><a href="search-rides.html" class="active">Search Rides</a></li>
+                <li><a href="bookings.html">My Bookings</a></li>
+                <li><a href="#" id="logoutBtn">Logout</a></li>
+            </ul>
+        </nav>
+
+        <main>
+            <div class="card">
+                <h2>Search Rides</h2>
+                <form id="searchForm">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="from">From (optional)</label>
+                            <input type="text" id="from" placeholder="Departure location">
+                        </div>
+                        <div class="form-group">
+                            <label for="to">To (optional)</label>
+                            <input type="text" id="to" placeholder="Destination">
+                        </div>
+                        <div class="form-group">
+                            <label for="date">Date (optional)</label>
+                            <input type="date" id="date">
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-primary">Search Rides</button>
+                </form>
+            </div>
+
+            <div class="card">
+                <h2>Search Results</h2>
+                <div id="searchLoading" class="status-message status-info" style="display: none;">Searching for rides...</div>
+                <div id="searchResults" style="display: none;">
+                    <table class="table" id="resultsTable">
+                        <thead>
+                            <tr>
+                                <th>From</th>
+                                <th>To</th>
+                                <th>Date</th>
+                                <th>Time</th>
+                                <th>Price</th>
+                                <th>Seats Available</th>
+                                <th>Vehicle Type</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="resultsList">
+                            <!-- Results will be populated here -->
+                        </tbody>
+                    </table>
+                </div>
+                <div id="noResults" style="display: none;">
+                    <p>No rides found matching your criteria. Try different search parameters.</p>
+                </div>
+            </div>
+        </main>
+
+        <footer>
+            <p>CarPooling DApp - Built on Ethereum with ❤️</p>
+        </footer>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/ethers@5.7.2/dist/ethers.umd.min.js"></script>
+    <script src="web3-utils.js"></script>
+    <script src="auth.js"></script>
+    <script>
+        document.getElementById('logoutBtn').addEventListener('click', function(e) {
+            e.preventDefault();
+            logout();
+        });
+
+        document.getElementById('searchForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const from = document.getElementById('from').value;
+            const to = document.getElementById('to').value;
+            const date = document.getElementById('date').value;
+            
+            try {
+                if (!requireAuth()) return;
+                
+                document.getElementById('searchLoading').style.display = 'block';
+                document.getElementById('searchResults').style.display = 'none';
+                document.getElementById('noResults').style.display = 'none';
+                
+                // Search rides by location
+                const rides = await searchRidesByLocation(from, to);
+                
+                // Filter by date if provided
+                let filteredRides = rides;
+                if (date) {
+                    filteredRides = rides.filter(ride => ride.ridingdate === date);
+                }
+                
+                if (filteredRides.length === 0) {
+                    document.getElementById('searchLoading').style.display = 'none';
+                    document.getElementById('noResults').style.display = 'block';
+                    return;
+                }
+                
+                const resultsList = document.getElementById('resultsList');
+                resultsList.innerHTML = '';
+                
+                for (const ride of filteredRides) {
+                    // Only show active rides with available seats
+                    if (ride.rideStatus && ride.nopstatus < ride.nop) {
+                        const row = document.createElement('tr');
+                        
+                        // Format price from wei to ETH
+                        const priceEth = ethers.utils.formatEther(ride.rideamount);
+                        const availableSeats = ride.nop - ride.nopstatus;
+                        
+                        row.innerHTML = `
+                            <td>${ride.headingfrom}</td>
+                            <td>${ride.headingto}</td>
+                            <td>${ride.ridingdate}</td>
+                            <td>${ride.ridingtime}</td>
+                            <td>${priceEth} ETH</td>
+                            <td>${availableSeats}</td>
+                            <td>${ride.vtype}</td>
+                            <td>
+                                <button class="btn btn-primary btn-sm" onclick="bookRide(${ride.rideKey})">Book Now</button>
+                                <button class="btn btn-secondary btn-sm" onclick="viewRideDetails(${ride.rideKey})">Details</button>
+                            </td>
+                        `;
+                        
+                        resultsList.appendChild(row);
+                    }
+                }
+                
+                // Check if we have any rides to display
+                if (resultsList.children.length === 0) {
+                    document.getElementById('searchLoading').style.display = 'none';
+                    document.getElementById('noResults').style.display = 'block';
+                    return;
+                }
+                
+                document.getElementById('searchLoading').style.display = 'none';
+                document.getElementById('searchResults').style.display = 'block';
+            } catch (error) {
+                console.error('Error searching rides:', error);
+                document.getElementById('searchLoading').innerHTML = 
+                    '<p class="status-error">Error searching rides: ' + error.message + '</p>';
+            }
+        });
+
+        // Book a ride
+        async function bookRide(rideKey) {
+            const seats = prompt('How many seats would you like to book?');
+            
+            if (!seats || isNaN(seats) || parseInt(seats) <= 0) {
+                alert('Please enter a valid number of seats.');
+                return;
+            }
+            
+            try {
+                const txHash = await bookRide(rideKey, parseInt(seats));
+                alert(`Ride booked successfully! Transaction: ${txHash}`);
+                // You might want to reload the search results or redirect to bookings page
+            } catch (error) {
+                alert('Error booking ride: ' + error.message);
+            }
+        }
+
+        // View ride details
+        async function viewRideDetails(rideKey) {
+            // You can implement a modal or redirect to a details page
+            alert('Ride details feature coming soon!');
+        }
+    </script>
+</body>
+</html>
